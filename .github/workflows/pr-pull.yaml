@@ -1,0 +1,15 @@
+name: Pull request
+on:
+  pull_request:
+    paths-ignore: ['**.md']
+    branches: [main, master]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  check-format:
+    uses: ./.github/workflows/check-format.yaml
+  build-project:
+    uses: ./.github/workflows/build-project.yaml

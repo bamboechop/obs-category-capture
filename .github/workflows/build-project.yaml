@@ -1,0 +1,73 @@
+name: Build Category Capture
+on:
+  workflow_call:
+    outputs:
+      artifact:
+        description: Windows package artifact
+        value: ${{ jobs.windows-build.outputs.artifact }}
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build:
+    name: Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 35
+    outputs:
+      artifact: ${{ steps.setup.outputs.artifact }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Choose build configuration
+        id: setup
+        run: |
+          $spec = Get-Content buildspec.json -Raw | ConvertFrom-Json
+          $config = 'RelWithDebInfo'
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -ne $spec.version) { throw 'Tag must match the version in buildspec.json' }
+            $config = 'Release'
+          }
+          $base = "$($spec.name)-$($spec.version)-windows-x64"
+          "config=$config" >> $env:GITHUB_OUTPUT
+          "base=$base" >> $env:GITHUB_OUTPUT
+          "artifact=$base-$($env:GITHUB_SHA.Substring(0,9))" >> $env:GITHUB_OUTPUT
+
+      - name: Build plugin and tests
+        uses: ./.github/actions/build-plugin
+        with:
+          target: x64
+          config: ${{ steps.setup.outputs.config }}
+
+      - name: Run mapping, sign-in and dock tests
+        run: |
+          $spec = Get-Content buildspec.json -Raw | ConvertFrom-Json
+          $qt = (Resolve-Path ".deps/obs-deps-qt6-$($spec.dependencies.qt6.version)-x64").Path
+          $env:PATH = "$qt\bin;$env:PATH"
+          $env:QT_PLUGIN_PATH = "$qt\plugins"
+          ctest --test-dir build_x64 -C '${{ steps.setup.outputs.config }}' --output-on-failure --no-tests=error
+
+      - name: Package the plugin ZIP
+        uses: ./.github/actions/package-plugin
+        with:
+          target: x64
+          config: ${{ steps.setup.outputs.config }}
+
+      - name: Compile and verify the Windows installer
+        env:
+          BUILD_RUNNER: ${{ runner.environment }}
+        run: ./.github/scripts/Build-Installer.ps1 -Configuration '${{ steps.setup.outputs.config }}'
+
+      - name: Upload installer and ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.setup.outputs.artifact }}
+          if-no-files-found: error
+          path: |
+            release/${{ steps.setup.outputs.base }}-installer.exe
+            release/${{ steps.setup.outputs.base }}.zip

@@ -1,0 +1,32 @@
+cmake_minimum_required(VERSION 3.28...3.30)
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/common/bootstrap.cmake" NO_POLICY_SCOPE)
+project(${_name} VERSION ${_version})
+
+if(NOT WIN32)
+  message(FATAL_ERROR "Category Capture targets OBS Game Capture on Windows.")
+endif()
+
+set(ENABLE_FRONTEND_API ON)
+set(ENABLE_QT ON)
+option(BUILD_TESTING "Build category capture tests" OFF)
+include(compilerconfig)
+include(defaults)
+include(helpers)
+
+find_package(libobs REQUIRED)
+find_package(obs-frontend-api REQUIRED)
+find_package(Qt6 REQUIRED COMPONENTS Core Widgets Network)
+
+set(core_sources src/mapping.cpp src/transport.cpp src/twitch.cpp src/dock.cpp)
+set(core_libraries Qt6::Widgets Qt6::Network winhttp crypt32)
+add_library(${CMAKE_PROJECT_NAME} MODULE src/plugin.cpp ${core_sources})
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE OBS::libobs OBS::obs-frontend-api ${core_libraries})
+set_target_properties_plugin(${CMAKE_PROJECT_NAME} PROPERTIES OUTPUT_NAME ${_name})
+
+if(BUILD_TESTING)
+  enable_testing()
+  add_executable(category-tests tests/tests.cpp ${core_sources})
+  target_include_directories(category-tests PRIVATE src)
+  target_link_libraries(category-tests PRIVATE ${core_libraries})
+  add_test(NAME category-tests COMMAND category-tests -platform minimal)
+endif()

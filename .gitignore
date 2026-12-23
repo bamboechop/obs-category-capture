@@ -1,0 +1,12 @@
+/.tools/
+/.deps/
+/build*/
+/dist/
+!/build-aux/
+/cmake/.CMakeBuildNumber
+*.lock.json
+.DS_Store
+.vs/
+*.user
+/release/
+/docs/feasibility.md

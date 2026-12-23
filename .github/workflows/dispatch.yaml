@@ -1,0 +1,8 @@
+name: Build Windows installer
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-project:
+    uses: ./.github/workflows/build-project.yaml
