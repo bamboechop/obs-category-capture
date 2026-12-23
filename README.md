@@ -6,12 +6,18 @@ Category Capture is a Windows x64 plugin for OBS Studio 33. Choose the Game Capt
 
 ## Install
 
-1. Close OBS and run the Windows installer from [GitHub Releases](https://github.com/bamboechop/obs-category-capture/releases) or the latest successful [main build](https://github.com/bamboechop/obs-category-capture/actions/workflows/push.yaml?query=branch%3Amain). Extract the Actions artifact first and run the file ending in `-installer.exe`. Approve the administrator prompt. This build is unsigned. To uninstall, close OBS and remove **Category Capture for OBS** from Windows Installed apps. Your settings, mappings and local Twitch sign-in remain available for a reinstall. Use **Account → Disconnect** first to clear the saved sign-in. For manual installation, extract the Windows ZIP into `C:\ProgramData\obs-studio\plugins`. The plugin DLL should end up at `C:\ProgramData\obs-studio\plugins\obs-category-capture\obs-category-capture.dll`. For portable OBS, use the `plugins` directory at the root of the portable copy. See the [OBS 33 Windows plugin layout](https://obsproject.com/kb/legacy-plugin-developer-info).
+1. Close OBS and download the file ending in `-installer.exe` from the [latest GitHub release](https://github.com/bamboechop/obs-category-capture/releases/latest). Run it and approve the administrator prompt. The installer is unsigned.
 2. Open **Tools → Category Capture**. Select **Connect Twitch → Sign in** and authorize the channel you stream to. The public Client ID is prefilled.
 3. In OBS Properties, set each target Game Capture source to **Capture specific window**. Keep the executable-based window match priority for games with changing titles.
 4. Check any number of sources in the window. All start unchecked. A source used in several scenes is updated everywhere it appears. The checklist and automatic switching setting are saved separately for each scene collection. A source rename preserves the selection. A replacement source needs to be checked again.
 5. Choose **Map current game** to pair the current category with the selected game. If your sources point at different games, choose a running window or type an executable filename such as `Trackmania.exe`. Use **Manage mappings → Add** to search for another Twitch category.
 6. Enable **Automatic switching**. You can assign **Category Capture: Toggle automatic switching** in **Settings → Hotkeys**. Close the window when you’re done. Switching continues in the background and resumes on OBS startup without opening the window.
+
+### Manual installation and removal
+
+For manual installation, extract the Windows x64 ZIP into `C:\ProgramData\obs-studio\plugins`. The plugin DLL should end up at `C:\ProgramData\obs-studio\plugins\obs-category-capture\obs-category-capture.dll`. For portable OBS, use the `plugins` directory at the root of the portable copy. See the [OBS 33 Windows plugin layout](https://obsproject.com/kb/legacy-plugin-developer-info).
+
+To uninstall an installer build, close OBS and remove **Category Capture for OBS** from Windows Installed apps. Your settings, mappings and local Twitch sign-in remain available for a reinstall. Use **Account → Disconnect** first to clear the saved sign-in.
 
 ## What to expect
 
@@ -57,4 +63,4 @@ The test executable uses simulated Twitch responses, a local OAuth callback and 
 
 Pushes to `main`, `master` and `release/**`, code pull requests and [manual builds](https://github.com/bamboechop/obs-category-capture/actions/workflows/dispatch.yaml) produce a Windows x64 artifact. It contains the installer and the manual installation ZIP. Each build runs CTest, compiles the installer with a pinned copy of Inno Setup, tests installation and reinstallation against the ZIP, then checks that removal preserves unrelated files.
 
-For a draft release, push a numeric tag matching `buildspec.json`, such as `0.1.1`. After the build and formatting checks pass, Actions attaches both packages and SHA-256 checksums to the draft for review.
+For a draft release, push a numeric tag matching `buildspec.json`, such as `1.0.0`. After the build and formatting checks pass, Actions attaches both packages and SHA-256 checksums to the draft for review.

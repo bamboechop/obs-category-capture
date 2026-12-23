@@ -81,7 +81,7 @@ struct Exchange {
 	{
 		if (!ready || !closed || stopping || *cancel)
 			return 0;
-		session.value = WinHttpOpen(L"OBS-Category-Capture/0.1", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, nullptr,
+		session.value = WinHttpOpen(L"OBS-Category-Capture/1.0", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, nullptr,
 					    nullptr, WINHTTP_FLAG_ASYNC);
 		if (!session)
 			return 0;
