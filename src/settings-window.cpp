@@ -1,4 +1,4 @@
-#include "dock.hpp"
+#include "settings-window.hpp"
 #include <QCheckBox>
 #include <QTreeWidget>
 #include <QJsonArray>
@@ -44,15 +44,28 @@ QDialog *dialog(QWidget *parent, QString title)
 }
 } // namespace
 
-Dock::Dock(Host &backend, QString path, Transport *transport) : twitch(path, transport), host(backend), directory(path)
+SettingsWindow::SettingsWindow(Host &backend, QString path, Transport *transport, QWidget *parent)
+	: QDialog(parent),
+	  twitch(path, transport),
+	  host(backend),
+	  directory(path)
 {
+	// This modeless window also owns the Twitch session and switching timer.
+	// Closing it hides it until the next Tools action, even while OBS is live.
+	setObjectName("categoryCaptureSettings");
+	setWindowTitle("Category Capture");
+	setAttribute(Qt::WA_DeleteOnClose, false);
+	setAttribute(Qt::WA_QuitOnClose, false);
+	resize(540, 370);
 	auto layout = new QVBoxLayout(this);
+	layout->setContentsMargins(16, 16, 16, 16);
+	layout->setSpacing(10);
 	auto header = new QHBoxLayout;
 	connection = label();
 	header->addWidget(connection, 1);
 	connectButton = button("Connect Twitch", header);
 	layout->addLayout(header);
-	connect(connectButton, &QPushButton::clicked, this, &Dock::account);
+	connect(connectButton, &QPushButton::clicked, this, &SettingsWindow::account);
 	category = label();
 	auto font = category->font();
 	font.setBold(true);
@@ -72,20 +85,25 @@ Dock::Dock(Host &backend, QString path, Transport *transport) : twitch(path, tra
 	sources->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
 	layout->addWidget(sources, 1);
 	enabled = new QCheckBox("Automatic switching");
+	enabled->setToolTip("Switching continues when you close this window.");
 	enabled->setObjectName("enabled");
 	layout->addWidget(enabled);
 	status = label();
 	status->setObjectName("status");
 	layout->addWidget(status);
 
-	quick = button("Map current game…", layout);
+	auto actions = new QHBoxLayout;
+	layout->addLayout(actions);
+	quick = button("Map current game…", actions);
 	connect(quick, &QPushButton::clicked, this, [this] {
 		if (twitch.category.id.isEmpty())
 			return;
 		edit({twitch.category, currentExecutable()},
 		     rules.contains(twitch.category.id) ? twitch.category.id : QString());
 	});
-	connect(button("Manage mappings…", layout), &QPushButton::clicked, this, &Dock::manage);
+	connect(button("Manage mappings…", actions), &QPushButton::clicked, this, &SettingsWindow::manage);
+	actions->addStretch();
+	connect(button("Close", actions), &QPushButton::clicked, this, &QDialog::close);
 	connect(sources, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem *item, int column) {
 		if (column != 0)
 			return;
@@ -112,13 +130,24 @@ Dock::Dock(Host &backend, QString path, Transport *transport) : twitch(path, tra
 	twitch.changed = [this] {
 		tick();
 	};
-	connect(&timer, &QTimer::timeout, this, &Dock::tick);
+	connect(&timer, &QTimer::timeout, this, &SettingsWindow::tick);
 	timer.start(2000);
 	tick();
 	twitch.restore();
 }
 
-void Dock::account()
+void SettingsWindow::present()
+{
+	tick();
+	if (isMinimized())
+		showNormal();
+	else
+		show();
+	raise();
+	activateWindow();
+}
+
+void SettingsWindow::account()
 {
 	auto d = dialog(this, "Twitch account");
 	auto layout = new QVBoxLayout(d);
@@ -143,7 +172,7 @@ void Dock::account()
 	d->open();
 }
 
-void Dock::collection(QString name)
+void SettingsWindow::collection(QString name)
 {
 	currentCollection = name;
 	switchers.clear();
@@ -161,7 +190,7 @@ void Dock::collection(QString name)
 	tick();
 }
 
-QString Dock::currentExecutable()
+QString SettingsWindow::currentExecutable()
 {
 	// A mixed selection needs a deliberate choice from the user.
 	QString chosen;
@@ -178,7 +207,7 @@ QString Dock::currentExecutable()
 	return chosen;
 }
 
-void Dock::saveSettings()
+void SettingsWindow::saveSettings()
 {
 	if (currentCollection.isEmpty())
 		return;
@@ -189,12 +218,12 @@ void Dock::saveSettings()
 	if (!saveFile(directory + "/settings.json", QJsonDocument(settings).toJson()))
 		QMessageBox::warning(this, "Category Capture", "Could not save source settings.");
 }
-void Dock::toggle()
+void SettingsWindow::toggle()
 {
 	if (enabled->isEnabled())
 		enabled->toggle();
 }
-void Dock::tick()
+void SettingsWindow::tick()
 {
 	connection->setText(twitch.login.isEmpty() ? twitch.status : twitch.login + " · " + twitch.status);
 	connectButton->setText(twitch.login.isEmpty() ? "Connect Twitch" : "Account…");
@@ -276,7 +305,7 @@ void Dock::tick()
 		status->setText("Target · " + rule.exe);
 }
 
-bool Dock::store(const Rules &next)
+bool SettingsWindow::store(const Rules &next)
 {
 	if (!saveFile(directory + "/mappings.json", serialize(next))) {
 		QMessageBox::warning(this, "Category Capture", "Could not save mappings. Check folder permissions.");
@@ -288,7 +317,7 @@ bool Dock::store(const Rules &next)
 	tick();
 	return true;
 }
-void Dock::fill()
+void SettingsWindow::fill()
 {
 	if (!manager)
 		return;
@@ -304,7 +333,7 @@ void Dock::fill()
 	}
 	table->sortItems(0);
 }
-void Dock::manage()
+void SettingsWindow::manage()
 {
 	if (manager) {
 		manager->raise();
@@ -359,7 +388,7 @@ void Dock::manage()
 	connect(button("Done", row), &QPushButton::clicked, manager, &QDialog::accept);
 	manager->open();
 }
-void Dock::transfer(bool importing)
+void SettingsWindow::transfer(bool importing)
 {
 	if (!importing) {
 		auto dest = QFileDialog::getSaveFileName(manager, "Export mappings", "category-capture.json",
@@ -384,7 +413,7 @@ void Dock::transfer(bool importing)
 		store(next);
 }
 
-void Dock::edit(Mapping initial, QString oldId)
+void SettingsWindow::edit(Mapping initial, QString oldId)
 {
 	auto d = dialog(manager ? manager.data() : static_cast<QWidget *>(this),
 			oldId.isEmpty() ? "Add mapping" : "Edit mapping");

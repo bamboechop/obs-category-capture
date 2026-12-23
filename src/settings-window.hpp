@@ -1,6 +1,6 @@
 #pragma once
 #include "twitch.hpp"
-#include <QWidget>
+#include <QDialog>
 #include <QPointer>
 
 #include <QSet>
@@ -8,13 +8,13 @@ class QTreeWidget;
 class QCheckBox;
 class QLabel;
 class QPushButton;
-class QDialog;
 class QTableWidget;
 
 namespace capture {
-class Dock : public QWidget {
+class SettingsWindow : public QDialog {
 public:
-	Dock(Host &host, QString path, Transport *transport = nullptr);
+	SettingsWindow(Host &host, QString path, Transport *transport = nullptr, QWidget *parent = nullptr);
+	void present();
 	void collection(QString name);
 	void tick();
 	void toggle();

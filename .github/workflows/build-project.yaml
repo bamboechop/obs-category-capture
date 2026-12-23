@@ -44,7 +44,7 @@ jobs:
           target: x64
           config: ${{ steps.setup.outputs.config }}
 
-      - name: Run mapping, sign-in and dock tests
+      - name: Run mapping, sign-in and settings window tests
         run: |
           $spec = Get-Content buildspec.json -Raw | ConvertFrom-Json
           $qt = (Resolve-Path ".deps/obs-deps-qt6-$($spec.dependencies.qt6.version)-x64").Path

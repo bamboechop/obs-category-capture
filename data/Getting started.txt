@@ -1,10 +1,10 @@
 Category Capture for OBS Studio 33 on Windows
 
-1. Open Docks > Category Capture and sign in to Twitch.
+1. Open Tools > Category Capture and sign in to Twitch.
 2. In OBS, set each Game Capture source to Capture specific window.
-3. Check one or more sources in the dock.
+3. Check one or more sources in the window.
 4. Choose Map current game. Pick the game window or type its executable filename.
-5. Turn on Automatic switching. Manage mappings lets you add more games.
+5. Turn on Automatic switching. Close the window when you are done. Switching continues in the background.
 
 The plugin waits if the game has not opened yet. Until the switch, the old game might still be visible and audible. If you have two sources for the same game, check your audio routing.
 

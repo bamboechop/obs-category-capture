@@ -2,7 +2,8 @@
 #include <obs-frontend-api.h>
 #include <obs-hotkey.h>
 #include <plugin-support.h>
-#include "dock.hpp"
+#include "settings-window.hpp"
+#include <QAction>
 #include <QDir>
 #include <QCoreApplication>
 
@@ -10,7 +11,6 @@ OBS_DECLARE_MODULE()
 
 namespace {
 using namespace capture;
-constexpr char dockId[] = "obs-category-capture";
 constexpr char toggleKey[] = "obs-category-capture.toggle";
 
 bool game(obs_source_t *src)
@@ -87,7 +87,8 @@ public:
 };
 
 ObsHost host;
-QPointer<Dock> dock;
+QPointer<SettingsWindow> settingsWindow;
+QPointer<QAction> toolsAction;
 obs_hotkey_id hotkey = OBS_INVALID_HOTKEY_ID;
 
 void bindings(obs_data_t *data, bool saving, void *)
@@ -106,24 +107,24 @@ void bindings(obs_data_t *data, bool saving, void *)
 }
 void onEvent(obs_frontend_event event, void *)
 {
-	if (!dock)
+	if (!settingsWindow)
 		return;
 	switch (event) {
 	case OBS_FRONTEND_EVENT_FINISHED_LOADING:
 	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGED:
 	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_RENAMED: {
 		auto name = obs_frontend_get_current_scene_collection();
-		dock->collection(QString::fromUtf8(name));
+		settingsWindow->collection(QString::fromUtf8(name));
 		bfree(name);
 		break;
 	}
 	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGING:
 	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP:
-		dock->collection({});
+		settingsWindow->collection({});
 		break;
 	case OBS_FRONTEND_EVENT_EXIT:
 	case OBS_FRONTEND_EVENT_SCRIPTING_SHUTDOWN:
-		delete dock.data();
+		delete settingsWindow.data();
 		break;
 	default:
 		break;
@@ -146,18 +147,20 @@ MODULE_EXPORT const char *obs_module_author(void)
 
 bool obs_module_load(void)
 {
-	if (!obs_frontend_get_main_window())
+	auto *mainWindow = static_cast<QWidget *>(obs_frontend_get_main_window());
+	if (!mainWindow)
 		return false;
 	auto path = obs_module_config_path("");
 	QString directory = QString::fromUtf8(path);
 	bfree(path);
 	if (directory.isEmpty() || !QDir().mkpath(directory))
 		return false;
-	dock = new capture::Dock(host, directory);
-	if (!obs_frontend_add_dock_by_id(dockId, "Category Capture", dock)) {
-		delete dock.data();
+	toolsAction = static_cast<QAction *>(obs_frontend_add_tools_menu_qaction("Category Capture"));
+	if (!toolsAction)
 		return false;
-	}
+	settingsWindow = new capture::SettingsWindow(host, directory, nullptr, mainWindow);
+	QObject::connect(toolsAction.data(), &QAction::triggered, settingsWindow.data(),
+			 &capture::SettingsWindow::present);
 	hotkey = obs_hotkey_register_frontend(
 		toggleKey, "Category Capture: Toggle automatic switching",
 		[](void *, obs_hotkey_id, obs_hotkey_t *, bool pressed) {
@@ -165,8 +168,8 @@ bool obs_module_load(void)
 				QMetaObject::invokeMethod(
 					QCoreApplication::instance(),
 					[] {
-						if (dock)
-							dock->toggle();
+						if (settingsWindow)
+							settingsWindow->toggle();
 					},
 					Qt::QueuedConnection);
 		},
@@ -184,8 +187,6 @@ void obs_module_unload(void)
 	if (hotkey != OBS_INVALID_HOTKEY_ID)
 		obs_hotkey_unregister(hotkey);
 	hotkey = OBS_INVALID_HOTKEY_ID;
-	if (dock) {
-		obs_frontend_remove_dock(dockId);
-		delete dock.data();
-	}
+	delete toolsAction.data();
+	delete settingsWindow.data();
 }

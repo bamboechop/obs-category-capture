@@ -1,4 +1,4 @@
-#include "dock.hpp"
+#include "settings-window.hpp"
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -243,27 +243,32 @@ void networkTests(QString path)
 	CHECK(!t.online && t.login.isEmpty() && !QFile::exists(path + "/twitch.dat"));
 }
 
-void dockTests(QString path)
+void settingsTests(QString path)
 {
 	FakeHost host;
 	auto n = new FakeNetwork;
-	Dock dock(host, path, n);
-	dock.collection("Test");
-	auto list = dock.findChild<QTreeWidget *>("sources");
-	auto enabled = dock.findChild<QCheckBox *>("enabled");
+	SettingsWindow window(host, path, n);
+	CHECK(!window.isVisible() && !window.isModal());
+	window.present();
+	CHECK(window.isVisible() && window.windowTitle() == "Category Capture");
+	window.present();
+	CHECK(window.isVisible());
+	window.collection("Test");
+	auto list = window.findChild<QTreeWidget *>("sources");
+	auto enabled = window.findChild<QCheckBox *>("enabled");
 	CHECK(list && enabled && !enabled->isChecked());
 	CHECK(list->topLevelItemCount() == 2);
 	CHECK(list->topLevelItem(0)->checkState(0) == Qt::Unchecked);
 	list->topLevelItem(0)->setCheckState(0, Qt::Checked);
-	n->connectAccount(dock.twitch);
+	n->connectAccount(window.twitch);
 	n->snapshot(track.category);
 	host.available = {trackWindow};
 	host.source.selector = trackWindow.selector;
-	auto buttons = dock.findChildren<QPushButton *>();
+	auto buttons = window.findChildren<QPushButton *>();
 	for (auto button : buttons)
 		if (button->text().startsWith("Map current"))
 			button->click();
-	auto editor = dock.findChild<QDialog *>();
+	auto editor = window.findChild<QDialog *>();
 	CHECK(editor);
 	auto fields = editor->findChildren<QComboBox *>();
 	CHECK(fields.size() == 2 && fields[1]->currentText() == trackWindow.exe);
@@ -274,49 +279,61 @@ void dockTests(QString path)
 	Rules read;
 	CHECK(file.open(QIODevice::ReadOnly) && parseRules(file.readAll(), read));
 	CHECK(read.size() == 1 && read.first().exe == trackWindow.exe);
+	window.close();
+	QApplication::processEvents();
+	CHECK(!window.isVisible());
 	host.source.selector = crysisWindow.selector;
-	dock.tick();
+	window.tick();
 	CHECK(host.writes == 0);
-	dock.toggle();
+	window.toggle();
 	CHECK(host.writes == 1 && host.source.selector == trackWindow.selector);
 	n->update(track.category);
 	CHECK(host.writes == 1);
 	CHECK(host.second.selector == "other:class:sdr.exe");
 	list->topLevelItem(1)->setCheckState(0, Qt::Checked);
 	CHECK(host.writes == 2 && host.second.selector == trackWindow.selector);
-	dock.collection("Another");
+	window.collection("Another");
 	CHECK(!enabled->isChecked() && list->topLevelItem(0)->checkState(0) == Qt::Unchecked &&
 	      list->topLevelItem(1)->checkState(0) == Qt::Unchecked);
 	host.source.name = "A renamed source";
-	dock.collection("Test");
+	window.collection("Test");
 	CHECK(enabled->isChecked() && list->topLevelItem(0)->checkState(0) == Qt::Checked &&
 	      list->topLevelItem(1)->checkState(0) == Qt::Checked);
 	CHECK(list->topLevelItem(0)->text(0) == "A renamed source");
 	n->update(crysis.category);
 	CHECK(host.writes == 2);
-	CHECK(dock.findChild<QLabel *>("status")->text().startsWith("No mapping"));
+	CHECK(window.findChild<QLabel *>("status")->text().startsWith("No mapping"));
 	host.source.selector = host.second.selector = crysisWindow.selector;
 	host.scans = 0;
 	n->update(track.category);
 	CHECK(host.writes == 4 && host.scans == 1);
+	CHECK(!window.isVisible());
+	window.present();
+	CHECK(enabled->isChecked() && list->topLevelItem(0)->checkState(0) == Qt::Checked &&
+	      list->topLevelItem(1)->checkState(0) == Qt::Checked);
+	CHECK(window.twitch.online && window.twitch.category.id == track.category.id);
+	for (auto *b : window.findChildren<QPushButton *>(QString(), Qt::FindDirectChildrenOnly))
+		if (b->text() == "Close")
+			b->click();
+	CHECK(!window.isVisible());
 	CHECK(host.source.selector == trackWindow.selector && host.second.selector == trackWindow.selector);
 	host.source.selector = "Manual:X:manual.exe";
 	host.second.capturing = true;
-	dock.tick();
+	window.tick();
 	CHECK(list->topLevelItem(0)->text(1) == "Manual");
 	CHECK(list->topLevelItem(1)->text(1) == "Capturing");
 	CHECK(host.writes == 4);
 	host.second.specific = false;
-	dock.tick();
+	window.tick();
 	CHECK(list->topLevelItem(1)->text(1) == "Wrong mode" && host.writes == 4);
 	list->topLevelItem(1)->setCheckState(0, Qt::Unchecked);
 	host.second.specific = true;
-	dock.tick();
+	window.tick();
 	CHECK(host.writes == 4);
 	host.source.id = "replacement";
-	dock.tick();
+	window.tick();
 	CHECK(list->topLevelItem(0)->checkState(0) == Qt::Unchecked);
-	dock.twitch.signOut();
+	window.twitch.signOut();
 	CHECK(host.writes == 4);
 }
 } // namespace
@@ -328,6 +345,6 @@ int main(int argc, char **argv)
 	mappingTests();
 	authorizationTests(temp.path());
 	networkTests(temp.path());
-	dockTests(temp.path());
+	settingsTests(temp.path());
 	std::printf("Passed %d checks\n", checks);
 }

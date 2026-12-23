@@ -30,14 +30,14 @@ Compression=lzma2
 SolidCompression=yes
 
 [Messages]
-FinishedLabel=Category Capture is installed. Open OBS Studio and choose Docks > Category Capture to connect Twitch and select your Game Capture sources.
+FinishedLabel=Category Capture is installed. Open OBS Studio and choose Tools > Category Capture to connect Twitch and select your Game Capture sources.
 
 [Files]
 Source: "{#PluginRoot}\obs-category-capture.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PluginRoot}\data\locale\en-US.ini"; DestDir: "{app}\data\locale"; Flags: ignoreversion
 Source: "{#ProjectRoot}\LICENSE"; DestDir: "{app}\data"; Flags: ignoreversion
 Source: "{#ProjectRoot}\data\Getting started.txt"; DestDir: "{app}\data"; Flags: ignoreversion
-Source: "{#ProjectRoot}\docs\dock.png"; DestDir: "{app}\data\docs"; Flags: ignoreversion
+Source: "{#ProjectRoot}\docs\settings-window.png"; DestDir: "{app}\data\docs"; Flags: ignoreversion
 
 
 [Code]

@@ -17,7 +17,7 @@ find_package(libobs REQUIRED)
 find_package(obs-frontend-api REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Core Widgets Network)
 
-set(core_sources src/mapping.cpp src/transport.cpp src/twitch.cpp src/dock.cpp)
+set(core_sources src/mapping.cpp src/transport.cpp src/twitch.cpp src/settings-window.cpp)
 set(core_libraries Qt6::Widgets Qt6::Network winhttp crypt32)
 add_library(${CMAKE_PROJECT_NAME} MODULE src/plugin.cpp ${core_sources})
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE OBS::libobs OBS::obs-frontend-api ${core_libraries})
