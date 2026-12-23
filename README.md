@@ -1,17 +1,29 @@
 # Category Capture
 
-Category Capture is a Windows x64 plugin for OBS Studio 33. Choose the Game Capture sources that should follow your Twitch category, then map each category to a Windows executable once. You can keep an HDR source and its SDR counterpart in sync even when only one appears in your scene.
+**Change your Twitch category and OBS switches the game it captures.** Choose one or more Game Capture sources, then pair each Twitch category with a game executable once.
 
-![Category Capture window with two checked sources in a simulated Twitch session](docs/settings-window.png)
+[**Download the Windows installer or portable ZIP**](https://github.com/bamboechop/obs-category-capture/releases/latest) · OBS Studio 33 · Windows x64 · Twitch account required
+
+For example, map **Trackmania** to `Trackmania.exe` and **Crysis 3 Remastered** to `Crysis3Remastered.exe`. When you change your Twitch category from Trackmania to Crysis, the plugin updates the selected window on every source you checked. You can keep HDR and SDR sources in sync without changing scenes.
+
+If the game isn't open yet, the plugin waits for it. **The previous game can stay visible and audible** while you wait or if the new category has no mapping.
+
+![Category Capture showing two checked sources targeting Crysis3Remastered.exe in a simulated Twitch session](docs/settings-window.png)
 
 ## Install
 
-1. Close OBS and download the file ending in `-installer.exe` from the [latest GitHub release](https://github.com/bamboechop/obs-category-capture/releases/latest). Run it and approve the administrator prompt. The installer is unsigned.
-2. Open **Tools → Category Capture**. Select **Connect Twitch → Sign in** and authorize the channel you stream to. The public Client ID is prefilled.
-3. In OBS Properties, set each target Game Capture source to **Capture specific window**. Keep the executable-based window match priority for games with changing titles.
-4. Check any number of sources in the window. All start unchecked. A source used in several scenes is updated everywhere it appears. The checklist and automatic switching setting are saved separately for each scene collection. A source rename preserves the selection. A replacement source needs to be checked again.
-5. Choose **Map current game** to pair the current category with the selected game. If your sources point at different games, choose a running window or type an executable filename such as `Trackmania.exe`. Use **Manage mappings → Add** to search for another Twitch category.
-6. Enable **Automatic switching**. You can assign **Category Capture: Toggle automatic switching** in **Settings → Hotkeys**. Close the window when you’re done. Switching continues in the background and resumes on OBS startup without opening the window.
+1. Close OBS and run the file ending in `-installer.exe` from the [latest release](https://github.com/bamboechop/obs-category-capture/releases/latest). The installer is unsigned and requires administrator approval. For portable OBS, follow the [ZIP instructions](#manual-installation-and-removal).
+2. In OBS, open **Tools → Category Capture** and choose **Connect Twitch → Sign in**. Authorize the channel you stream to. The public Client ID is prefilled.
+3. Open **Properties** for each Game Capture source you want to use. Set the mode to **Capture specific window** and keep executable-based window matching for games with changing titles.
+4. In **Category Capture**, check the sources you want to control. All start unchecked.
+5. Choose **Map current game**. Select a running window or type the executable filename. Use **Manage mappings → Add** to map another category.
+6. Turn on **Automatic switching** and close the window. Switching continues in the background and resumes when OBS starts.
+
+### Managing sources and shortcuts
+
+- Category Capture saves your source selections and the automatic switching setting separately for each scene collection. A checked source updates everywhere you use it, even when that source is hidden.
+- Renaming a source keeps it selected. If you replace it, check the new source.
+- To pause or resume switching with a shortcut, assign **Category Capture: Toggle automatic switching** in **Settings → Hotkeys**.
 
 ### Manual installation and removal
 
@@ -31,7 +43,7 @@ To uninstall an installer build, close OBS and remove **Category Capture for OBS
 | Wrong mode | Set this source to **Capture specific window**. Other checked sources can still switch. |
 | Unmapped or Offline | The plugin leaves the existing window alone. |
 
-The old game can remain visible and audible until OBS switches. The plugin never changes source visibility, scenes, filters, color settings or audio options. Check audio routing if two sources capture the same game. For alternate HDR and SDR sources, show one at a time and test a local recording before going live. OBS may briefly interrupt capture when the target changes.
+The plugin never changes source visibility, scenes, filters, color settings or audio options. Check audio routing if two sources capture the same game. For alternate HDR and SDR sources, show one at a time and test a local recording before going live. OBS may briefly interrupt capture when the target changes.
 
 ## Twitch and local data
 
